@@ -14,8 +14,30 @@ namespace Meridian
         public PaneHost()
         {
             Dock = DockStyle.Fill;
-            var host = new ElementHost { Dock = DockStyle.Fill, Child = new MeridianView() };
-            Controls.Add(host);
+            try
+            {
+                var host = new ElementHost { Dock = DockStyle.Fill, Child = new MeridianView() };
+                Controls.Add(host);
+            }
+            catch (System.Exception ex)
+            {
+                Diag.Log(ex);
+                Controls.Add(new TextBox { Dock = DockStyle.Fill, Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, Text = "Meridian could not start its pane:\r\n\r\n" + ex });
+            }
+        }
+    }
+
+    internal static class Diag
+    {
+        public static void Log(System.Exception ex)
+        {
+            try
+            {
+                var dir = System.IO.Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData), "Meridian");
+                System.IO.Directory.CreateDirectory(dir);
+                System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "error.log"), System.DateTime.Now + "\r\n" + ex + "\r\n\r\n");
+            }
+            catch { }
         }
     }
 
@@ -56,13 +78,21 @@ namespace Meridian
 
         public void OnTogglePane(IRibbonControl control, bool pressed)
         {
-            if (_pane == null)
+            try
             {
-                _pane = CustomTaskPaneFactory.CreateCustomTaskPane(typeof(PaneHost), "Meridian");
-                _pane.DockPosition = MsoCTPDockPosition.msoCTPDockPositionRight;
-                _pane.Width = 380;
+                if (_pane == null)
+                {
+                    _pane = CustomTaskPaneFactory.CreateCustomTaskPane(typeof(PaneHost), "Meridian");
+                    _pane.DockPosition = MsoCTPDockPosition.msoCTPDockPositionRight;
+                    _pane.Width = 380;
+                }
+                _pane.Visible = pressed;
             }
-            _pane.Visible = pressed;
+            catch (System.Exception ex)
+            {
+                Diag.Log(ex);
+                MessageBox.Show("Meridian could not open its pane:\n\n" + ex, "Meridian");
+            }
         }
     }
 }
