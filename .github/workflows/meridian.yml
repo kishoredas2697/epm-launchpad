@@ -1,0 +1,31 @@
+# Builds the Meridian Excel add-in (.xll) and uploads it as a downloadable artifact.
+name: Meridian add-in
+
+on:
+  push:
+    paths: ["src/Meridian/**", ".github/workflows/meridian.yml"]
+  pull_request:
+    paths: ["src/Meridian/**", ".github/workflows/meridian.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build
+        run: dotnet build src/Meridian/Meridian.csproj -c Release -o build/meridian
+      - name: Collect
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item build/meridian/publish/Meridian-AddIn64-packed.xll dist/Meridian64.xll
+          Copy-Item build/meridian/publish/Meridian-AddIn-packed.xll dist/Meridian32.xll
+          Copy-Item src/Meridian/README.md dist/README.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Meridian-addin
+          path: dist/*
